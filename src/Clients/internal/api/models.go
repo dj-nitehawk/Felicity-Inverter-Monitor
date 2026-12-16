@@ -16,7 +16,7 @@ type InverterStatus struct {
 	WorkingMode        int     `json:"l"`
 	LoadCurrent        float64 `json:"m"`
 	LoadPercentage     int     `json:"n"`
-	LoadWatts          int     `json:"o"`
+	LoadWatts          *int    `json:"o"`
 	OutputVoltage      float64 `json:"p"`
 	PVCurrent          float64 `json:"q"`
 	PVVoltage          float64 `json:"r"`
@@ -24,6 +24,9 @@ type InverterStatus struct {
 	PVPotential        int     `json:"u"`
 	ChargeMode         int     `json:"v"`
 }
+
+// Zero watts is a valid reading. A missing load is not.
+func (s InverterStatus) valid() bool { return s.LoadWatts != nil }
 
 type Cell struct {
 	Key   int
@@ -52,6 +55,8 @@ type BMSStatus struct {
 	AvgPowerWatts      int             `json:"t"`
 	PackNominalVoltage float64         `json:"u"`
 }
+
+func (s BMSStatus) valid() bool { return s.Cells != nil }
 
 type PVDay struct {
 	DayNumber          int

@@ -38,6 +38,7 @@ type monitor struct {
 	side, top     *fyne.Container
 	content, body *fyne.Container
 	message       *widget.Label
+	banner        *container.Scroll
 	reconnect     *fyne.Animation
 	compact       bool
 	draw          func() fyne.CanvasObject
@@ -51,8 +52,11 @@ func newMonitor(prefs fyne.Preferences, w fyne.Window) *monitor {
 	m := &monitor{window: w, prefs: prefs, client: c, side: container.NewStack(), top: container.NewStack(), body: container.NewStack(), message: widget.NewLabel("")}
 	m.message.Wrapping = fyne.TextWrapWord
 	m.message.Alignment = fyne.TextAlignCenter
-	m.message.Hide()
-	m.content = container.NewBorder(m.message, nil, nil, nil, m.body)
+	// Keep recovery controls reachable even for long server errors.
+	m.banner = container.NewVScroll(m.message)
+	m.banner.SetMinSize(fyne.NewSize(0, 56))
+	m.banner.Hide()
+	m.content = container.NewBorder(m.banner, nil, nil, nil, m.body)
 	w.SetContent(container.New(m, m.side, m.top, pad(8, 8, m.content)))
 	return m
 }
@@ -152,9 +156,10 @@ func (m *monitor) notify(text string) {
 	}
 	m.message.SetText(text)
 	if text == "" {
-		m.message.Hide()
+		m.banner.Hide()
 	} else {
-		m.message.Show()
+		m.banner.Show()
+		m.banner.ScrollToTop()
 	}
 	m.content.Refresh()
 }
@@ -170,9 +175,7 @@ func (m *monitor) navigate(page int) {
 
 func (m *monitor) pause() {
 	m.paused = true
-	if m.reconnect != nil {
-		m.notify("")
-	}
+	m.notify("Paused")
 	if m.cancel != nil {
 		m.cancel()
 	}

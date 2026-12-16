@@ -48,7 +48,7 @@ func TestOpenArray(t *testing.T) {
 		case <-r.Context().Done():
 			return
 		}
-		fmt.Fprint(w, `,{"o":456,"l":3}`)
+		fmt.Fprint(w, `,{"o":0,"l":3}`)
 		w.(http.Flusher).Flush()
 		<-r.Context().Done()
 		close(closed)
@@ -60,13 +60,13 @@ func TestOpenArray(t *testing.T) {
 		if err != nil || v.WorkingMode != 3 {
 			t.Errorf("bad reading %+v %v", v, err)
 		}
-		values <- v.LoadWatts
+		values <- *v.LoadWatts
 	})
 	if receive(t, values) != 123 {
 		t.Fatal("first reading")
 	}
 	close(next)
-	if receive(t, values) != 456 {
+	if receive(t, values) != 0 {
 		t.Fatal("second reading")
 	}
 	cancel()
@@ -112,12 +112,33 @@ func TestReconnect(t *testing.T) {
 	}
 }
 
+func TestStreamErrorDoesNotWaitForBody(t *testing.T) {
+	c := fixture(t, func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+		w.(http.Flusher).Flush()
+		<-r.Context().Done()
+	})
+	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Second)
+	defer cancel()
+	err := stream(ctx, c, "status", func(InverterStatus) { t.Error("unexpected reading") })
+	if ctx.Err() != nil || err == nil {
+		t.Fatalf("expected an immediate HTTP error, got %v (context %v)", err, ctx.Err())
+	}
+}
+
 func TestBrokenStream(t *testing.T) {
-	for _, data := range []string{"", "{}", "[]", "[null]", "[bad", "[{"} {
+	for _, data := range []string{"", "{}", "[]", "[null]", "[{}]", `[{"error":"offline"}]`, `[{"o":null}]`, "[bad", "[{"} {
 		c := fixture(t, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, data) })
 		if stream(t.Context(), c, "status", func(InverterStatus) { t.Error("bad reading") }) == nil {
 			t.Errorf("accepted %q", data)
 		}
+	}
+}
+
+func TestMissingCells(t *testing.T) {
+	c := fixture(t, func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, `[{"error":"offline"}]`) })
+	if stream(t.Context(), c, "bms-status", func(BMSStatus) { t.Error("unexpected reading") }) == nil {
+		t.Error("accepted missing cells")
 	}
 }
 

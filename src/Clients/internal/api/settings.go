@@ -44,6 +44,8 @@ func (s SystemSpec) Validate() error {
 	switch {
 	case s.PVMaxCapacity <= 100:
 		return errors.New("PV capacity must exceed 100 W")
+	case s.BatteryCapacity <= 0:
+		return errors.New("battery capacity must be positive")
 	case math.IsNaN(s.BatteryNominalVoltage) || math.IsInf(s.BatteryNominalVoltage, 0) || s.BatteryNominalVoltage <= 5:
 		return errors.New("battery voltage must exceed 5 V")
 	case s.SunlightStartHour < 0 || s.SunlightEndHour > 24 || s.SunlightStartHour >= s.SunlightEndHour:

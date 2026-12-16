@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -49,6 +50,20 @@ func TestBMSTogglesFitPhone(t *testing.T) {
 		// 360 logical pixels, with page padding, column gap and inset.
 		if width := toggle.MinSize().Width; width > 166 {
 			t.Errorf("%q needs %.1f pixels", tc.text, width)
+		}
+	}
+}
+
+func TestShiftDayAcrossSkippedMidnight(t *testing.T) {
+	zone, err := time.LoadLocation("America/Santiago")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Midnight did not exist on September 6.
+	for _, days := range []int{-1, 1} {
+		date := time.Date(2026, 9, 6-days, 0, 30, 0, 0, zone)
+		if got := shiftDay(date, days); api.DayNumber(got) != api.DayNumber(date)+days {
+			t.Errorf("shift %v by %d days: got %v", date, days, got)
 		}
 	}
 }
@@ -144,7 +159,7 @@ func TestStackedDashboard(t *testing.T) {
 	test.NewTempApp(t)
 	m := monitor{compact: true}
 	for _, grid := range []int{0, 500} {
-		cards := m.dashboard(api.InverterStatus{GridWatts: grid}).(*fyne.Container)
+		cards := m.dashboard(api.InverterStatus{GridWatts: grid, LoadWatts: new(int)}).(*fyne.Container)
 		for _, height := range []float32{683, 782, 320} {
 			cards.Resize(fyne.NewSize(344, max(height, cards.MinSize().Height)))
 			var bottom float32
@@ -162,6 +177,21 @@ func TestStackedDashboard(t *testing.T) {
 	}
 }
 
+func TestLongErrorLeavesRoomForControls(t *testing.T) {
+	a := test.NewTempApp(t)
+	w := test.NewTempWindow(t, container.NewStack())
+	m := newMonitor(a.Preferences(), w)
+	w.Content().Resize(fyne.NewSize(360, 320))
+	m.notify(strings.Repeat("server error\n", 75))
+	m.banner.ScrollToBottom()
+	if m.banner.Offset.Y == 0 {
+		t.Error("full error details should be available by scrolling")
+	}
+	if !m.banner.Visible() || m.body.Size().Height < 120 {
+		t.Fatalf("error left %.1f pixels for server and retry buttons", m.body.Size().Height)
+	}
+}
+
 func TestReconnectMessageLayout(t *testing.T) {
 	a := test.NewTempApp(t)
 	w := test.NewTempWindow(t, container.NewStack())
@@ -170,7 +200,7 @@ func TestReconnectMessageLayout(t *testing.T) {
 	m.page = bms
 	update := readings(t.Context(), m, m.batteryStatus)
 	update(api.BMSStatus{}, context.DeadlineExceeded)
-	if m.reconnect == nil || !m.message.Visible() {
+	if m.reconnect == nil || !m.banner.Visible() {
 		t.Fatal("missing initial reconnect animation")
 	}
 	anim := m.reconnect
@@ -196,7 +226,7 @@ func TestReconnectMessageLayout(t *testing.T) {
 		t.Fatal("reconnect message overlaps the readings")
 	}
 	update(status, nil)
-	if m.reconnect != nil || m.message.Visible() {
+	if m.reconnect != nil || m.banner.Visible() {
 		t.Fatal("reconnect animation still visible after recovery")
 	}
 	if m.body.Position() != pos || m.body.Size() != size {
@@ -275,9 +305,15 @@ func TestNavigation(t *testing.T) {
 	}
 	m.pause()
 	waitClosed()
+	if !m.banner.Visible() || m.message.Text != "Paused" {
+		t.Error("paused readings still appear live")
+	}
 	m.resume()
 	m.resume()
 	pump()
+	if m.banner.Visible() {
+		t.Error("pause message still visible after resume")
+	}
 	m.navigate(bms)
 	waitClosed()
 	pump()

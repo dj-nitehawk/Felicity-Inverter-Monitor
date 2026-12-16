@@ -89,6 +89,15 @@ func TestSaveFailures(t *testing.T) {
 	}
 }
 
+func TestOversizedSaveResponse(t *testing.T) {
+	c := fixture(t, func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, "true", strings.Repeat(" ", (2<<20)-4), "false")
+	})
+	if err := c.SaveSetting(t.Context(), "OutputPriority", "1"); err == nil {
+		t.Fatal("accepted a truncated response as confirmation")
+	}
+}
+
 func TestValidation(t *testing.T) {
 	c := fixture(t, func(http.ResponseWriter, *http.Request) { t.Error("invalid setting sent") })
 	for _, tc := range [][2]string{{"OutputPriority", "3"}, {"ChargePriority", "4"}, {"UtilityChargeCurrent", "1.5"}, {"CombinedChargeCurrent", "256"}, {"UtilityChargeCurrent", "-1"}, {"BulkVoltage", "NaN"}, {"BulkVoltage", "9999"}, {"FloatVoltage", "-1"}, {"BackToBattery", "54.23"}, {"BackToGrid", "1.23"}, {"DischargeCutOff", ""}, {"Bad", "0"}} {
@@ -96,7 +105,7 @@ func TestValidation(t *testing.T) {
 			t.Error(tc)
 		}
 	}
-	for _, spec := range []SystemSpec{{100, 1, 25, 0, 24}, {101, 1, 5, 0, 24}, {101, 1, 6, -1, 20}, {101, 1, 6, 0, 25}, {101, 1, 6, 6, 6}, {101, 1, 6, 20, 19}, {101, 1, math.NaN(), 0, 24}} {
+	for _, spec := range []SystemSpec{{101, 0, 25, 0, 24}, {101, -1, 25, 0, 24}, {100, 1, 25, 0, 24}, {101, 1, 5, 0, 24}, {101, 1, 6, -1, 20}, {101, 1, 6, 0, 25}, {101, 1, 6, 6, 6}, {101, 1, 6, 20, 19}, {101, 1, math.NaN(), 0, 24}} {
 		if err := c.SaveSystem(t.Context(), spec); err == nil {
 			t.Error(spec)
 		}

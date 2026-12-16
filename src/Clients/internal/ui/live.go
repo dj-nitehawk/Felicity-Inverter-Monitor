@@ -81,7 +81,7 @@ func (m *monitor) dashboard(s api.InverterStatus) fyne.CanvasObject {
 		content.Add(card("Grid Usage", power, metric(s.GridWatts, "W", large, red)))
 	}
 	output := readingCard("Output Load", bulb, s.LoadPercentage, container.NewVBox(
-		layout.NewSpacer(), metric(s.LoadWatts, "W", large, red), layout.NewSpacer(),
+		layout.NewSpacer(), metric(*s.LoadWatts, "W", large, red), layout.NewSpacer(),
 		container.NewGridWithColumns(3, metric(s.OutputVoltage, "V", medium, muted),
 			container.NewCenter(label(mode(s.WorkingMode, "POWER", "STANDBY", "BYPASS", "BATTERY", "FAULT", "LINE", "CHARGING"), small, muted, true)),
 			metric(s.LoadCurrent, "A", medium, muted)), layout.NewSpacer()))
@@ -230,7 +230,7 @@ func (m *monitor) batteryStatus(s api.BMSStatus) fyne.CanvasObject {
 			stat("Cell Delta", volts(s.CellDiff)), stat("Cell Average", volts(s.AvgCellVoltage)))))
 	cells := container.NewGridWithColumns(4)
 	for _, n := range slices.Sorted(maps.Keys(s.Cells)) {
-		badge := canvas.NewRectangle(header)
+		badge := canvas.NewRectangle(color.Transparent)
 		badge.CornerRadius = 5
 		badge.StrokeColor = muted
 		badge.StrokeWidth = 1

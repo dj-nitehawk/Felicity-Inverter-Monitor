@@ -69,6 +69,10 @@ func (c *Client) open(ctx context.Context, path string, body []byte) (io.ReadClo
 			return nil, ErrMissing
 		}
 	}
+	// A failed stream may never finish its error body.
+	if path == "status" || path == "bms-status" {
+		return nil, errors.New(res.Status)
+	}
 	msg, _ := io.ReadAll(io.LimitReader(res.Body, 1024))
 	return nil, fmt.Errorf("%s %s", res.Status, strings.TrimSpace(string(msg)))
 }
@@ -84,9 +88,13 @@ func (c *Client) request(ctx context.Context, path string, body []byte, result a
 	if result == nil {
 		return nil
 	}
-	data, err := io.ReadAll(io.LimitReader(r, 2<<20))
+	const maxResponse = 2 << 20
+	data, err := io.ReadAll(io.LimitReader(r, maxResponse+1))
 	if err != nil {
 		return err
+	}
+	if len(data) > maxResponse {
+		return errors.New("response too large")
 	}
 	return json.Unmarshal(data, result)
 }
@@ -108,7 +116,9 @@ func (c *Client) WatchBMS(ctx context.Context, update func(BMSStatus, error)) {
 	watch(ctx, c, "bms-status", update)
 }
 
-func watch[T any](ctx context.Context, c *Client, path string, update func(T, error)) {
+type reading interface{ valid() bool }
+
+func watch[T reading](ctx context.Context, c *Client, path string, update func(T, error)) {
 	delay := time.Second
 	for ctx.Err() == nil {
 		err := stream(ctx, c, path, func(v T) {
@@ -129,7 +139,7 @@ func watch[T any](ctx context.Context, c *Client, path string, update func(T, er
 	}
 }
 
-func stream[T any](parent context.Context, c *Client, path string, update func(T)) error {
+func stream[T reading](parent context.Context, c *Client, path string, update func(T)) error {
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
 	r, err := c.open(ctx, path, nil)
@@ -150,15 +160,15 @@ func stream[T any](parent context.Context, c *Client, path string, update func(T
 		return errors.New("expected a readings array")
 	}
 	for dec.More() {
-		var reading *T
+		var reading T
 		if err := dec.Decode(&reading); err != nil {
 			return err
 		}
-		if reading == nil {
+		if !reading.valid() {
 			return errors.New("missing reading")
 		}
 		timer.Reset(idle)
-		update(*reading)
+		update(reading)
 	}
 	if _, err := dec.Token(); err != nil {
 		return err

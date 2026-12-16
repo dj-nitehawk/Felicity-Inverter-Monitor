@@ -17,11 +17,17 @@ import (
 	"github.com/dj-nitehawk/Felicity-Inverter-Monitor/src/Clients/internal/api"
 )
 
+// Preserve the selected local date even when a clock change skips midnight.
+func shiftDay(date time.Time, days int) time.Time {
+	y, month, day := date.Date()
+	return time.Date(y, month, day+days, 0, 0, 0, 0, time.UTC)
+}
+
 func (m *monitor) generation(ctx context.Context) {
 	date, c := m.date, m.client
 	move := func(days int) func() {
 		return func() {
-			m.date = date.AddDate(0, 0, days)
+			m.date = shiftDay(date, days)
 			m.load()
 		}
 	}

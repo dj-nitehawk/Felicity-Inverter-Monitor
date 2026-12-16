@@ -22,6 +22,7 @@ func New() (fyne.App, fyne.Window) {
 	})
 	a.Lifecycle().SetOnEnteredForeground(m.resume)
 	w.SetOnClosed(m.pause)
-	m.navigate(live)
+	// On Android, fyne.Do runs inline until the event loop starts.
+	a.Lifecycle().SetOnStarted(func() { m.navigate(live) })
 	return a, w
 }
