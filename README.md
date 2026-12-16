@@ -2,6 +2,8 @@
 
 <img src="screenshot.png"/>
 
+[Build and run the native Linux and Android clients](src/Clients/README.md)
+
 ---
 
 This application allows you to monitor Felicity inverters in realtime via a [RJ45 to USB cable](https://www.aliexpress.com/item/1005007504153777.html) as an alternative to the wifi module and cloud based apps.

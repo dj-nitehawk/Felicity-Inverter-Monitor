@@ -356,3 +356,15 @@ src/InverterMonWindow/.idea/.idea.InverterMonWindow.dir/.idea/
 src/.idea/.idea.InverterMon/.idea/
 
 .serena/
+
+# Fyne builds and signing material
+/src/Clients/*/fyne_metadata_init.go
+/src/Clients/Linux/Linux
+/src/Clients/Linux/InverterMon
+/src/Clients/Linux/*.tar.*
+/src/Clients/Android/*.apk
+/src/Clients/Android/*.aab
+/src/Clients/Android/*.idsig
+/src/Clients/**/*.jks
+/src/Clients/**/*.keystore
+/src/Clients/**/*.p12
