@@ -36,7 +36,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Client\InverterMon.Client.csproj"/>
+        <ProjectReference Include="..\Clients\Web\InverterMon.Client.csproj"/>
         <ProjectReference Include="..\Shared\InverterMon.Shared.csproj"/>
     </ItemGroup>
 

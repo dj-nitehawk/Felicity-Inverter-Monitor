@@ -354,3 +354,5 @@ MigrationBackup/
 src/InverterMonWindow/.idea/.idea.InverterMonWindow.dir/.idea/
 
 src/.idea/.idea.InverterMon/.idea/
+
+.serena/

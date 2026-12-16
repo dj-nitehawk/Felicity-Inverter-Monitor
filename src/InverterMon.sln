@@ -4,7 +4,7 @@ VisualStudioVersion = 17.2.32616.157
 MinimumVisualStudioVersion = 16.0.0.0
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InverterMon.Server", "Server\InverterMon.Server.csproj", "{B608F59F-4C72-43FD-820C-A0BADF4591AF}"
 EndProject
-Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InverterMon.Client", "Client\InverterMon.Client.csproj", "{A973C7CD-FE6E-4CA5-A065-1BBE250C50D6}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InverterMon.Client", "Clients\Web\InverterMon.Client.csproj", "{A973C7CD-FE6E-4CA5-A065-1BBE250C50D6}"
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "InverterMon.Shared", "Shared\InverterMon.Shared.csproj", "{5B01AF46-3275-4F57-B3EA-5F616DB4214B}"
 EndProject
