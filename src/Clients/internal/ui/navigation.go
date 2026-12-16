@@ -245,7 +245,8 @@ func (m *monitor) render() {
 	if len(m.body.Objects) > 0 {
 		if scroll, ok := m.body.Objects[0].(*container.Scroll); ok {
 			scroll.Content = content
-			scroll.Refresh()
+			// Refresh the attached parent so Fyne repaints even when the scrollbars are hidden.
+			m.body.Refresh()
 			return
 		}
 	}
