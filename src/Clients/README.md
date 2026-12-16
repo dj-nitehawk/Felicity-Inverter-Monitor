@@ -28,7 +28,7 @@ go test -race -tags ci ./internal/...
 
 ## Linux
 
-On desktops with a system tray, **X** hides the window. Click the tray icon or right-click and choose **Show InverterMon** to restore it. Right-click and choose **Quit** to exit, even when the window is hidden. If the desktop has no tray host or the app cannot reach the session D-Bus, **X** exits normally.
+Live inverter and BMS readings keep streaming when you switch windows or minimize to the taskbar. On desktops with a system tray, **X** hides the window and pauses streaming until you restore it. Click the tray icon or right-click and choose **Show InverterMon** to restore it. Right-click and choose **Quit** to exit, even when the window is hidden. If the desktop has no tray host or the app cannot reach the session D-Bus, **X** exits normally.
 
 From `src/Clients`, build and run the standalone binary.
 

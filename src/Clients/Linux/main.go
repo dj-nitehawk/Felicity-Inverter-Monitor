@@ -6,6 +6,7 @@ import (
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/driver/desktop"
+	"fyne.io/systray"
 	"github.com/godbus/dbus/v5"
 
 	"github.com/dj-nitehawk/Felicity-Inverter-Monitor/src/Clients/internal/ui"
@@ -33,7 +34,8 @@ func setupTray(a fyne.App, tray desktop.App, w fyne.Window) {
 	quit := fyne.NewMenuItem("Quit", a.Quit)
 	quit.IsQuit = true
 	tray.SetSystemTrayMenu(fyne.NewMenu(w.Title(), show, fyne.NewMenuItemSeparator(), quit))
-	tray.SetSystemTrayWindow(w)
+	// SetSystemTrayWindow would show the native window directly, skipping stream resume.
+	systray.SetOnTapped(func() { fyne.Do(show.Action) })
 
 	// A desktop without a tray host would leave a hidden window inaccessible.
 	watcher := bus.Object("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher")

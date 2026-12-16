@@ -282,9 +282,9 @@ func TestNavigation(t *testing.T) {
 	}))
 	defer server.Close()
 	a.Preferences().SetString("server", server.URL+"/")
-	w := test.NewTempWindow(t, container.NewStack())
-	m := newMonitor(a.Preferences(), w)
-	defer m.pause()
+	w := newWindow(a)
+	defer w.Close()
+	m := w.monitor
 	m.navigate(live)
 	pump()
 	if !hasText(m.body, "1234") || !hasText(m.body, "BATTERY") {
@@ -303,13 +303,30 @@ func TestNavigation(t *testing.T) {
 			t.Fatal("stream left open")
 		}
 	}
-	m.pause()
+	lifecycle := a.Lifecycle().(interface {
+		OnExitedForeground() func()
+		OnEnteredForeground() func()
+	})
+	if exit := lifecycle.OnExitedForeground(); exit != nil {
+		exit()
+	}
+	mobile := a.Driver().Device().IsMobile()
+	if m.paused != mobile {
+		t.Fatalf("after focus loss, paused = %t, want %t", m.paused, mobile)
+	}
+	if !mobile {
+		w.Hide()
+	}
 	waitClosed()
 	if !m.banner.Visible() || m.message.Text != "Paused" {
 		t.Error("paused readings still appear live")
 	}
-	m.resume()
-	m.resume()
+	if mobile {
+		lifecycle.OnEnteredForeground()()
+	} else {
+		w.Show()
+		w.Show()
+	}
 	pump()
 	if m.banner.Visible() {
 		t.Error("pause message still visible after resume")
@@ -320,6 +337,10 @@ func TestNavigation(t *testing.T) {
 	if !hasText(m.body, "3.333 V") || !hasText(m.body, "16") {
 		t.Fatal("missing cell")
 	}
+	w.Hide()
+	waitClosed()
+	w.Show()
+	pump()
 	m.navigate(pv)
 	waitClosed()
 	pump()
@@ -328,7 +349,7 @@ func TestNavigation(t *testing.T) {
 	}
 	m.navigate(settings)
 	pump()
-	if streams.Load() != 3 || reads.Load() != 1 || writes.Load() != 0 {
+	if streams.Load() != 4 || reads.Load() != 1 || writes.Load() != 0 {
 		t.Fatal("unexpected requests on navigation")
 	}
 	tabs := findTabs(m.body)
