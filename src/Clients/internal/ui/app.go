@@ -8,7 +8,7 @@ import (
 	clients "github.com/dj-nitehawk/Felicity-Inverter-Monitor/src/Clients"
 )
 
-func New() (fyne.App, fyne.Window) {
+func New() (fyne.App, *monitorWindow) {
 	a := app.NewWithID("com.djnitehawk.invertermon")
 	a.Settings().SetTheme(monitorTheme{theme.DarkTheme()})
 	a.SetIcon(fyne.NewStaticResource("icon.png", clients.Icon))

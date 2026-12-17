@@ -28,7 +28,9 @@ go test -race -tags ci ./internal/...
 
 ## Linux
 
-Live inverter and BMS readings keep streaming when you switch windows or minimize to the taskbar. On desktops with a system tray, **X** hides the window and pauses streaming until you restore it. Click the tray icon or right-click and choose **Show InverterMon** to restore it. Right-click and choose **Quit** to exit, even when the window is hidden. If the desktop has no tray host or the app cannot reach the session D-Bus, **X** exits normally.
+**Minimize** and **Close** hide the window to the system tray and pause live inverter and BMS readings. Left-click the tray icon to restore the window and resume streaming. Right-click the icon and choose **Quit** to exit, even when the window is hidden. Switching windows keeps readings live.
+
+The app uses X11 or XWayland to detect minimization. On native Wayland, only **Close** hides to the tray. If the tray or session D-Bus is unavailable, **Minimize** works normally and **Close** exits.
 
 From `src/Clients`, build and run the standalone binary.
 
